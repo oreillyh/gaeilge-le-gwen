@@ -93,7 +93,9 @@ Other frontend commands (run in `frontend/`):
 
 - `npm test`: run the tests (including the course content schema check)
 - `npm run lint` / `npm run format`: lint and format the code
-- `npm run ci`: everything the Amplify build runs (lint, formatting, tests, type check, build)
+- `npm run ci`: everything the Amplify build runs (lint, formatting, tests, type check, build, performance budget)
+- `npm run check-size`: check the built site against the performance budget in `scripts/check-bundle-size.mjs`
+- `npm run e2e`: end-to-end tests in Chrome (desktop and phone sizes) against an isolated test backend with temporary content copies. Needs Google Chrome and the backend's `venv`; runs locally only
 
 To point the frontend at an admin API other than `http://localhost:5001/api`, set `VITE_API_URL`.
 

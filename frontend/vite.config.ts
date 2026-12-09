@@ -18,6 +18,8 @@ export default defineConfig(({ mode }) => {
       globals: true,
       setupFiles: ['./src/test/setup.ts'],
       css: false,
+      // Playwright tests live in e2e/ and run with `npm run e2e`
+      exclude: ['e2e/**', 'node_modules/**'],
     },
   };
 });

@@ -17,6 +17,7 @@ import {
 } from '../Topics/TopicSections';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { DocumentTitle } from '../ui/DocumentTitle';
 import { TextAreaField, TextField } from '../ui/Field';
 import { PageHeader } from '../ui/PageHeader';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/Tabs';
@@ -311,6 +312,7 @@ function TopicEditor() {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-6">
+      <DocumentTitle title={isNew ? 'Admin: new topic' : `Admin: edit topic ${topicId}`} />
       <PageHeader
         titleLang="en"
         title={isNew ? 'New topic' : `Edit topic ${topicId}`}

@@ -4,6 +4,7 @@ import type { Topic } from '../../content/schema';
 import api, { ApiError } from '../../services/api';
 import { Button, ButtonLink } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { DocumentTitle } from '../ui/DocumentTitle';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { TextField } from '../ui/Field';
 import { PageHeader } from '../ui/PageHeader';
@@ -60,6 +61,7 @@ function AdminDashboard() {
 
   return (
     <div className="flex flex-col gap-6">
+      <DocumentTitle title="Admin: topics" />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <PageHeader
           title="Topics"

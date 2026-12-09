@@ -3,6 +3,7 @@ import { useOrderedTopics } from '../../content/useCourse';
 import { useProgress } from '../../progress/useProgress';
 import { Button, ButtonLink } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { DocumentTitle } from '../ui/DocumentTitle';
 import { LearnedBadge } from '../ui/LearnedBadge';
 import { PageHeader } from '../ui/PageHeader';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/Tabs';
@@ -52,6 +53,7 @@ function TopicViewer() {
   if (!topic) {
     return (
       <div className="flex flex-col gap-4">
+        <DocumentTitle title="Topic not found" />
         <BackLink />
         <h1 className="font-display text-3xl font-bold">Topic not found</h1>
         <p className="text-muted">There is no topic {params.topicId}. Pick one from the list.</p>
@@ -70,16 +72,23 @@ function TopicViewer() {
 
   const changeSection = (value: string) => {
     if (!isSection(value)) return;
-    navigate(
+    const target =
       value === DEFAULT_SECTION
         ? `/topici/${topic.topic_id}`
-        : `/topici/${topic.topic_id}/${value}`,
-    );
+        : `/topici/${topic.topic_id}/${value}`;
+    // Radix can report one click twice (pointer-down and focus) before React re-renders,
+    // so compare with the browser's current address rather than `section`; otherwise the
+    // same address is added to the history twice and the back button seems to do nothing
+    if (window.location.pathname === target) return;
+    navigate(target);
   };
 
   return (
     // key: reset flashcards and highlights when moving to another topic
     <div key={topic.topic_id} className="flex flex-col gap-6">
+      <DocumentTitle
+        title={`${topic.topic_name} (${SECTIONS.find((s) => s.slug === section)?.label ?? 'Phrases'})`}
+      />
       <BackLink />
       <PageHeader
         eyebrow={`Topic ${topic.topic_id}`}
@@ -93,7 +102,14 @@ function TopicViewer() {
         )}
       </PageHeader>
 
-      <Tabs value={section} onValueChange={changeSection} className="flex flex-col">
+      {/* Manual activation: arrow keys move focus, Enter or a click switches section.
+          Each switch is a new address, so automatic activation would fill the history. */}
+      <Tabs
+        value={section}
+        onValueChange={changeSection}
+        activationMode="manual"
+        className="flex flex-col"
+      >
         <TabsList aria-label="Topic sections">
           {SECTIONS.map(({ slug, label }) => (
             <TabsTrigger key={slug} value={slug}>
