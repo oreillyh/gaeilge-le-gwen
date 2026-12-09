@@ -1,6 +1,10 @@
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import { cn } from '../../lib/cn';
+import { useOrderedTopics } from '../../content/useCourse';
+import { useProgress } from '../../progress/useProgress';
+import { ProgressBar } from '../ui/ProgressBar';
+import { ErrorBoundary } from './ErrorBoundary';
 import { navItems, type NavItem } from './navItems';
 
 function useIsActive() {
@@ -24,6 +28,20 @@ function Logo() {
         Gaeilge le Gwen
       </span>
     </Link>
+  );
+}
+
+function HeaderProgress() {
+  const topics = useOrderedTopics();
+  const { isLearned } = useProgress();
+  const learned = topics.filter((topic) => isLearned(topic.topic_id)).length;
+  return (
+    <div className="ml-auto hidden items-center gap-3 text-sm text-muted lg:flex">
+      <span>
+        {learned} of {topics.length} topics learned
+      </span>
+      <ProgressBar value={learned} max={topics.length} label="Topics learned" className="w-36" />
+    </div>
   );
 }
 
@@ -53,6 +71,9 @@ function TopBar() {
             ))}
           </ul>
         </nav>
+        <Suspense fallback={null}>
+          <HeaderProgress />
+        </Suspense>
       </div>
     </header>
   );
@@ -97,7 +118,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       </a>
       <TopBar />
       <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 lg:px-10">
-        {children}
+        <ErrorBoundary>
+          <Suspense fallback={<p className="text-muted">Loading...</p>}>{children}</Suspense>
+        </ErrorBoundary>
       </main>
       <footer className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 pt-4 pb-24 text-sm text-muted sm:px-6 md:pb-8 lg:px-10">
         <span lang="ga">Go n-éirí an t-ádh leat!</span>

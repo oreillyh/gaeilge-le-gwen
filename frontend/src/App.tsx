@@ -5,6 +5,7 @@ import Topics from './components/Topics/Topics';
 import TopicViewer from './components/Topics/TopicViewer';
 import Lessons from './components/Lessons/Lessons';
 import Contact from './components/Contact/Contact';
+import NotFound from './components/NotFound/NotFound';
 import AdminLogin from './components/Admin/AdminLogin';
 import AdminDashboard from './components/Admin/AdminDashboard';
 import AIChat from './components/Admin/AIChat';
@@ -26,9 +27,10 @@ export function AppRoutes() {
               <Routes>
                 <Route path="/" element={<Topics />} />
                 <Route path="/topici" element={<Topics />} />
-                <Route path="/topici/:topicId" element={<TopicViewer />} />
+                <Route path="/topici/:topicId/:section?" element={<TopicViewer />} />
                 <Route path="/aiseanna" element={<Lessons />} />
                 <Route path="/teagmhail" element={<Contact />} />
+                <Route path="*" element={<NotFound />} />
               </Routes>
             </AppShell>
           }

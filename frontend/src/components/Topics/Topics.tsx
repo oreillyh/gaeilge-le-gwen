@@ -1,99 +1,93 @@
+import { OTHER_SET, topicSets } from '../../content/topicSets';
+import { useOrderedTopics } from '../../content/useCourse';
+import type { Topic } from '../../content/schema';
+import { useProgress } from '../../progress/useProgress';
 import { ButtonLink } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { LearnedBadge } from '../ui/LearnedBadge';
 import { PageHeader } from '../ui/PageHeader';
+import { ProgressBar } from '../ui/ProgressBar';
 
-interface TopicSummary {
-  id: number;
-  name: string;
-  desc: string;
-}
-
-interface TopicSet {
+interface TopicGroup {
   title: string;
-  topics: TopicSummary[];
+  english: string;
+  topics: Topic[];
 }
 
-const topicSets: TopicSet[] = [
-  {
-    title: 'Bunús (Foundations)',
-    topics: [
-      { id: 1, name: 'Fuaimeanna & Litriú', desc: 'Sounds & Spelling' },
-      { id: 2, name: 'Beannachtaí & Béasaíocht', desc: 'Greetings & Manners' },
-      { id: 3, name: 'Mise & tusa', desc: 'Me & You' },
-      { id: 4, name: 'Uimhreacha & Am', desc: 'Numbers & Time' },
-    ],
-  },
-  {
-    title: 'Croí-abairtí (Core Patterns)',
-    topics: [
-      { id: 5, name: 'Tá / Níl / An bhfuil?', desc: 'States & Location' },
-      { id: 6, name: 'Is / Ní / An?', desc: 'Identity & Classification' },
-      { id: 7, name: 'Agam/Agat/Aige…', desc: 'Possession' },
-      { id: 8, name: 'Ba mhaith liom…', desc: 'Wants & Requests' },
-      { id: 9, name: 'Is maith liom…', desc: 'Likes & Dislikes' },
-    ],
-  },
-  {
-    title: 'Gníomhartha (High-frequency verbs)',
-    topics: [
-      { id: 10, name: 'Briathra láithreacha', desc: 'Present tense' },
-      { id: 11, name: 'Briathra neamhrialta', desc: 'Irregular verbs' },
-      { id: 12, name: 'Ceisteanna', desc: 'Question words' },
-    ],
-  },
-  {
-    title: 'Saol laethúil (Daily Life)',
-    topics: [
-      { id: 13, name: 'Sa bhaile', desc: 'At Home' },
-      { id: 14, name: 'Bia & deoch', desc: 'Food & Drink' },
-      { id: 15, name: 'Ag siopadóireacht', desc: 'Shopping' },
-      { id: 16, name: 'Aimsir', desc: 'Weather' },
-      { id: 17, name: 'Taisteal simplí', desc: 'Simple Travel' },
-    ],
-  },
-  {
-    title: 'Time & Narrative Basics',
-    topics: [
-      { id: 18, name: 'Aimsir chaite', desc: 'Past Tense' },
-      { id: 19, name: 'Aimsir fháistineach', desc: 'Future Tense' },
-      { id: 20, name: 'Nascfhocail', desc: 'Connecting Words' },
-    ],
-  },
-];
+function groupTopics(topics: Topic[]): TopicGroup[] {
+  const byId = new Map(topics.map((topic) => [topic.topic_id, topic]));
+  const placed = new Set<number>();
+  const groups: TopicGroup[] = topicSets.map((set) => ({
+    title: set.title,
+    english: set.english,
+    topics: set.topicIds.flatMap((id) => {
+      const topic = byId.get(id);
+      if (!topic) return [];
+      placed.add(id);
+      return [topic];
+    }),
+  }));
+  const others = topics.filter((topic) => !placed.has(topic.topic_id));
+  groups.push({ ...OTHER_SET, topics: others });
+  return groups.filter((group) => group.topics.length > 0);
+}
 
 function Topics() {
+  const topics = useOrderedTopics();
+  const { isLearned } = useProgress();
+  const learnedCount = topics.filter((topic) => isLearned(topic.topic_id)).length;
+
   return (
     <div className="flex flex-col gap-10">
-      <PageHeader title="Topicí" description="Browse topics and practise by theme" />
+      <PageHeader title="Topicí" description="Browse topics and practise by theme">
+        <div className="mt-3 flex max-w-sm flex-col gap-2">
+          <p className="text-sm text-muted">
+            {learnedCount} of {topics.length} topics learned
+          </p>
+          <ProgressBar value={learnedCount} max={topics.length} label="Topics learned" />
+        </div>
+      </PageHeader>
 
-      {topicSets.map((set) => (
-        <section
-          key={set.title}
-          aria-labelledby={`set-${set.topics[0]?.id}`}
-          className="flex flex-col gap-4"
-        >
-          <h2 id={`set-${set.topics[0]?.id}`} className="font-display text-2xl font-bold">
-            {set.title}
-          </h2>
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {set.topics.map((topic) => (
-              <li key={topic.id}>
-                <Card as="article" padding="sm" className="flex h-full flex-col gap-1 p-5">
-                  <p className="text-sm font-semibold text-muted">Topic {topic.id}</p>
-                  <h3 lang="ga" className="text-lg leading-snug font-semibold">
-                    {topic.name}
-                  </h3>
-                  <p className="text-muted">{topic.desc}</p>
-                  <ButtonLink to={`/topici/${topic.id}`} className="mt-3 self-start">
-                    <span lang="ga">Tosaigh</span>
-                    <span className="sr-only">: {topic.name}</span>
-                  </ButtonLink>
-                </Card>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+      {groupTopics(topics).map((group) => {
+        const headingId = `set-${group.title.replace(/\W+/g, '-').toLowerCase()}`;
+        return (
+          <section key={group.title} aria-labelledby={headingId} className="flex flex-col gap-4">
+            <h2 id={headingId} className="font-display text-2xl font-bold">
+              <span lang="ga">{group.title}</span>{' '}
+              <span className="font-sans text-lg font-normal text-muted">· {group.english}</span>
+            </h2>
+            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {group.topics.map((topic) => (
+                <li key={topic.topic_id}>
+                  <Card as="article" padding="sm" className="flex h-full flex-col gap-1 p-5">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-sm font-semibold text-muted">Topic {topic.topic_id}</p>
+                      {isLearned(topic.topic_id) && <LearnedBadge />}
+                    </div>
+                    <h3 lang="ga" className="text-lg leading-snug font-semibold">
+                      {topic.topic_name}
+                    </h3>
+                    <p className="text-muted">{topic.topic_desc}</p>
+                    <p className="text-sm text-muted">
+                      {topic.core_phrases.length} phrases · {topic.vocabulary.length} words
+                    </p>
+                    <ButtonLink
+                      to={`/topici/${topic.topic_id}`}
+                      variant={isLearned(topic.topic_id) ? 'secondary' : 'primary'}
+                      className="mt-auto self-start"
+                    >
+                      <span lang="ga">
+                        {isLearned(topic.topic_id) ? 'Athbhreithniú' : 'Tosaigh'}
+                      </span>
+                      <span className="sr-only">: {topic.topic_name}</span>
+                    </ButtonLink>
+                  </Card>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
     </div>
   );
 }
