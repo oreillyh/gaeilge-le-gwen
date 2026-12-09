@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { useAdmin } from '../../contexts/AdminContext';
 import { cn } from '../../lib/cn';
 import { Button } from '../ui/Button';
+import { ThemeToggle } from '../../theme/ThemeToggle';
 
 const links = [
   {
@@ -49,6 +50,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             </ul>
           </nav>
           <div className="ml-auto flex items-center gap-2">
+            <ThemeToggle />
             <Link
               to="/"
               className="rounded px-2 font-semibold text-primary underline-offset-4 hover:underline"

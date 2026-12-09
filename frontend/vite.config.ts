@@ -17,7 +17,8 @@ export default defineConfig(({ mode }) => {
       environment: 'jsdom',
       globals: true,
       setupFiles: ['./src/test/setup.ts'],
-      css: false,
+      // No CSS processing in tests, except theme.css, which contrast.test.ts reads
+      css: { include: [/styles\/theme\.css/] },
       // Playwright tests live in e2e/ and run with `npm run e2e`
       exclude: ['e2e/**', 'node_modules/**'],
     },

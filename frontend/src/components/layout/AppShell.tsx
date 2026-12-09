@@ -6,6 +6,7 @@ import { useProgress } from '../../progress/useProgress';
 import { ProgressBar } from '../ui/ProgressBar';
 import { ErrorBoundary } from './ErrorBoundary';
 import { navItems, type NavItem } from './navItems';
+import { ThemeToggle } from '../../theme/ThemeToggle';
 
 function useIsActive() {
   const { pathname } = useLocation();
@@ -20,7 +21,7 @@ function Logo() {
     <Link to="/" className="flex items-center gap-2.5 rounded-lg">
       <span
         aria-hidden="true"
-        className="flex size-9 items-center justify-center rounded-[10px] bg-primary font-display font-bold text-white"
+        className="flex size-9 items-center justify-center rounded-[10px] bg-primary font-display font-bold text-on-primary"
       >
         G
       </span>
@@ -36,7 +37,7 @@ function HeaderProgress() {
   const { isLearned } = useProgress();
   const learned = topics.filter((topic) => isLearned(topic.topic_id)).length;
   return (
-    <div className="ml-auto hidden items-center gap-3 text-sm text-muted lg:flex">
+    <div className="hidden items-center gap-3 text-sm text-muted lg:flex">
       <span>
         {learned} of {topics.length} topics learned
       </span>
@@ -71,9 +72,12 @@ function TopBar() {
             ))}
           </ul>
         </nav>
-        <Suspense fallback={null}>
-          <HeaderProgress />
-        </Suspense>
+        <div className="ml-auto flex items-center gap-4">
+          <Suspense fallback={null}>
+            <HeaderProgress />
+          </Suspense>
+          <ThemeToggle />
+        </div>
       </div>
     </header>
   );

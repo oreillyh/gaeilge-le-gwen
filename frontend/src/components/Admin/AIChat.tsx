@@ -142,7 +142,9 @@ function AIChat() {
               key={index}
               className={cn(
                 'max-w-[85%] rounded-2xl px-4 py-3',
-                message.role === 'user' ? 'self-end bg-primary text-white' : 'self-start bg-bg',
+                message.role === 'user'
+                  ? 'self-end bg-primary text-on-primary'
+                  : 'self-start bg-bg',
                 message.error && 'bg-accent-soft',
               )}
             >

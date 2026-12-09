@@ -17,7 +17,7 @@ export function PageHeader({
   children,
 }: PageHeaderProps) {
   return (
-    <header className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-1.5">
       {eyebrow && <p className="text-sm font-semibold text-accent-strong">{eyebrow}</p>}
       <h1
         lang={titleLang}
@@ -27,6 +27,6 @@ export function PageHeader({
       </h1>
       {description && <p className="text-lg text-muted">{description}</p>}
       {children}
-    </header>
+    </div>
   );
 }

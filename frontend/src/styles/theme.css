@@ -14,7 +14,8 @@
   --color-ink: #0f1b2d; /* Dúch: main text */
   --color-muted: #4a5a70; /* secondary text: 6.4:1 on bg, 7:1 on surface */
   --color-line: #dce3ee; /* borders and dividers */
-  --color-primary: #2450c8; /* Gorm: actions, active states; white text 6.8:1 */
+  --color-primary: #2450c8; /* Gorm: actions, active states; on-primary text 6.9:1 */
+  --color-on-primary: #ffffff; /* text and icons on primary and accent-strong fills */
   --color-primary-strong: #1a3c99; /* text on primary-soft, hover */
   --color-primary-soft: #e4ecfb; /* selected pills, tab track */
   --color-accent-soft: #fde7df; /* Coiréal: highlights such as revealed answers */
@@ -22,6 +23,28 @@
 
   --radius-card: 1.5rem;
   --shadow-card: 0 1px 2px rgb(15 27 45 / 0.06), 0 8px 24px rgb(15 27 45 / 0.06);
+}
+
+/*
+ * Dark theme: same roles, new values. Applied by the "dark" class on <html>,
+ * which index.html sets before first paint (from the saved choice, else the
+ * device setting) and the header toggle changes. Every text pair passes WCAG AA;
+ * the lowest is primary on primary-soft at 5.7:1.
+ */
+:root.dark {
+  color-scheme: dark;
+  --color-bg: #0d1524;
+  --color-surface: #17223a;
+  --color-ink: #e8eef9;
+  --color-muted: #a9b6cb; /* 8.9:1 on bg, 7.7:1 on surface */
+  --color-line: #2b3a55;
+  --color-primary: #8fb0ff; /* 7.4:1 on surface */
+  --color-on-primary: #0b1530; /* 8.4:1 on primary, 9.0:1 on accent-strong */
+  --color-primary-strong: #c9d8ff;
+  --color-primary-soft: #22345c;
+  --color-accent-soft: #4a2519;
+  --color-accent-strong: #ff9e80; /* 9.1:1 on bg */
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.3);
 }
 
 @layer base {
