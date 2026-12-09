@@ -17,7 +17,7 @@ describe('Admin login', () => {
 
   it('shows an error when the password is rejected', async () => {
     const fetchMock = mockLoginResponse({ error: 'Invalid password' });
-    renderApp('/admin/login');
+    await renderApp('/admin/login');
     await userEvent.type(screen.getByLabelText('Password'), 'wrong');
     await userEvent.click(screen.getByRole('button', { name: 'Login' }));
 
@@ -30,7 +30,7 @@ describe('Admin login', () => {
 
   it('stores the token and opens the dashboard when the password is accepted', async () => {
     mockLoginResponse({ success: true, token: 'test-token', topics: [] });
-    renderApp('/admin/login');
+    await renderApp('/admin/login');
     await userEvent.type(screen.getByLabelText('Password'), 'right');
     await userEvent.click(screen.getByRole('button', { name: 'Login' }));
 
