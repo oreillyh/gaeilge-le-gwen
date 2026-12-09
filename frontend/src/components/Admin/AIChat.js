@@ -12,7 +12,7 @@ function AIChat() {
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
-  const [generatedTopic, setGeneratedTopic] = useState(null);
+  const [, setGeneratedTopic] = useState(null);
   const messagesEndRef = useRef(null);
   const navigate = useNavigate();
 

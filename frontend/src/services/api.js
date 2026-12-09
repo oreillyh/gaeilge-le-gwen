@@ -1,4 +1,6 @@
-const API_BASE = 'http://localhost:5001/api';
+const API_BASE = process.env.REACT_APP_API_URL || 'http://localhost:5001/api';
+
+export { API_BASE };
 
 class ApiService {
   constructor() {
@@ -78,4 +80,6 @@ class ApiService {
   }
 }
 
-export default new ApiService();
+const apiService = new ApiService();
+
+export default apiService;
