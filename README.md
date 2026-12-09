@@ -6,7 +6,7 @@ An Irish language learning application with AI-assisted content authoring.
 
 Gaeilge le Gwen is an interactive platform for learning Irish (Gaeilge) through structured topics and lessons.
 
-AI is used only behind the scenes: administrators use Anthropic's Claude models to draft and refine course content, which is reviewed before publication. Learners do not interact with the LLM; everything they see is pre-authored content.
+AI is used only behind the scenes: administrators use an AI model (Amazon Ergo on Amazon Bedrock by default, or Anthropic's Claude) to draft and refine course content, which is reviewed before publication. Learners do not interact with the LLM; everything they see is pre-authored content.
 
 ## Site Structure
 
@@ -39,7 +39,7 @@ Get in touch and manage your learning:
 
 - **Frontend**: React
 - **Backend**: Python (Flask/FastAPI)
-- **AI**: Anthropic Claude API (Claude Opus 5 by default), used only in the admin panel and content generation scripts for drafting and refining course content (not exposed to learners)
+- **AI**: Amazon Ergo on Amazon Bedrock by default, or the Anthropic Claude API (`AI_PROVIDER=anthropic`), used only in the admin panel and content generation scripts for drafting and refining course content (not exposed to learners)
 - **Language**: Irish (Gaeilge) with English translations
 
 ## Getting Started
@@ -47,7 +47,7 @@ Get in touch and manage your learning:
 ### Prerequisites
 - Node.js 16+ and npm
 - Python 3.10+
-- Anthropic API key (from the [Claude Console](https://console.anthropic.com/)), needed only for admin content generation
+- For admin content generation only: AWS credentials with Amazon Bedrock access (default, for Amazon Ergo), or an Anthropic API key (from the [Claude Console](https://console.anthropic.com/)) if you set `AI_PROVIDER=anthropic`
 
 ### Installation
 
@@ -62,8 +62,9 @@ cd "Gaeilge Tutor"
 cd backend
 pip install -r requirements.txt
 cp .env.example .env
-# Add your ANTHROPIC_API_KEY and ADMIN_PASSWORD to .env
-# Optionally set CLAUDE_MODEL to use a different Claude model
+# Add your ADMIN_PASSWORD to .env, and AWS_PROFILE for Amazon Ergo
+# To use Claude instead, set AI_PROVIDER=anthropic and ANTHROPIC_API_KEY
+# (optionally CLAUDE_MODEL to use a different Claude model)
 ```
 
 3. Set up the frontend:
