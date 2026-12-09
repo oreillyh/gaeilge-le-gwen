@@ -1,4 +1,3 @@
-import React from 'react';
 import './Lessons.css';
 
 function Lessons() {
@@ -9,9 +8,9 @@ function Lessons() {
       lessons: [
         { id: 1, title: 'Greetings + "Conas atá tú?"', completed: false },
         { id: 2, title: 'Names: "Is mise…" / "Cad is ainm duit?"', completed: false },
-        { id: 3, title: 'Where from: "Is as … mé"', completed: false }
+        { id: 3, title: 'Where from: "Is as … mé"', completed: false },
       ],
-      checkpoint: '8-question quiz + 30s intro recording'
+      checkpoint: '8-question quiz + 30s intro recording',
     },
     {
       id: 2,
@@ -19,9 +18,9 @@ function Lessons() {
       lessons: [
         { id: 4, title: 'Tá/Níl + feelings', completed: false },
         { id: 5, title: '"Cá bhfuil…?" locations', completed: false },
-        { id: 6, title: 'Short dialogue: meeting + how you are', completed: false }
+        { id: 6, title: 'Short dialogue: meeting + how you are', completed: false },
       ],
-      checkpoint: 'Role-play (audio prompts)'
+      checkpoint: 'Role-play (audio prompts)',
     },
     {
       id: 3,
@@ -29,10 +28,10 @@ function Lessons() {
       lessons: [
         { id: 7, title: '"Tá … agam" (I have)', completed: false },
         { id: 8, title: 'Family basics', completed: false },
-        { id: 9, title: '"An bhfuil … agat?" Q&A', completed: false }
+        { id: 9, title: '"An bhfuil … agat?" Q&A', completed: false },
       ],
-      checkpoint: '"Tell me 5 things you have" recording'
-    }
+      checkpoint: '"Tell me 5 things you have" recording',
+    },
   ];
 
   return (
@@ -57,9 +56,7 @@ function Lessons() {
                     <span className="lesson-number">L{lesson.id % 3 || 3}</span>
                     <span className="lesson-title">{lesson.title}</span>
                   </div>
-                  <button className="lesson-button">
-                    {lesson.completed ? 'Review' : 'Start'}
-                  </button>
+                  <button className="lesson-button">{lesson.completed ? 'Review' : 'Start'}</button>
                 </div>
               ))}
             </div>

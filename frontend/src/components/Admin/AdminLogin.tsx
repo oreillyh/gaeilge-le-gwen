@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router';
 import { useAdmin } from '../../contexts/AdminContext';
 import './AdminLogin.css';
 
@@ -10,19 +10,19 @@ function AdminLogin() {
   const { login } = useAdmin();
   const navigate = useNavigate();
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError('');
     setLoading(true);
 
     const success = await login(password);
-    
+
     if (success) {
       navigate('/admin/dashboard');
     } else {
       setError('Invalid password');
     }
-    
+
     setLoading(false);
   };
 
@@ -31,7 +31,7 @@ function AdminLogin() {
       <div className="login-card">
         <h1>Admin Login</h1>
         <p className="login-subtitle">Gaeilge le Gwen Content Management</p>
-        
+
         <form onSubmit={handleSubmit}>
           <div className="form-group">
             <label htmlFor="password">Password</label>

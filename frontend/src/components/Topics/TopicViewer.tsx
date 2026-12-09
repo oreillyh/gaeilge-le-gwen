@@ -1,25 +1,29 @@
-import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router';
+import { loadTopic } from '../../content/topics';
+import type { Topic } from '../../content/schema';
 import './TopicViewer.css';
 
+type Section = 'phrases' | 'vocabulary' | 'grammar' | 'task';
+
 function TopicViewer() {
-  const { topicId } = useParams();
+  const params = useParams<{ topicId: string }>();
+  const topicId = Number.parseInt(params.topicId ?? '', 10);
   const navigate = useNavigate();
-  const [topicData, setTopicData] = useState(null);
+  const [topicData, setTopicData] = useState<Topic | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeSection, setActiveSection] = useState('phrases');
+  const [activeSection, setActiveSection] = useState<Section>('phrases');
 
   useEffect(() => {
     const loadTopicData = async () => {
       try {
         setLoading(true);
-        // Import all topics
-        const allTopics = await import('../../data/all_topics.json');
-        const topic = allTopics.topics.find(t => t.topic_id === parseInt(topicId));
-        
+        const topic = await loadTopic(topicId);
+
         if (topic) {
           setTopicData(topic);
         } else {
+          setTopicData(null);
           console.error('Topic not found');
         }
       } catch (error) {
@@ -29,7 +33,7 @@ function TopicViewer() {
       }
     };
 
-    loadTopicData();
+    void loadTopicData();
   }, [topicId]);
 
   if (loading) {
@@ -64,25 +68,25 @@ function TopicViewer() {
 
       {/* Navigation Tabs */}
       <div className="topic-nav">
-        <button 
+        <button
           className={activeSection === 'phrases' ? 'nav-tab active' : 'nav-tab'}
           onClick={() => setActiveSection('phrases')}
         >
           📝 Core Phrases
         </button>
-        <button 
+        <button
           className={activeSection === 'vocabulary' ? 'nav-tab active' : 'nav-tab'}
           onClick={() => setActiveSection('vocabulary')}
         >
           📚 Vocabulary
         </button>
-        <button 
+        <button
           className={activeSection === 'grammar' ? 'nav-tab active' : 'nav-tab'}
           onClick={() => setActiveSection('grammar')}
         >
           ⚙️ Grammar
         </button>
-        <button 
+        <button
           className={activeSection === 'task' ? 'nav-tab active' : 'nav-tab'}
           onClick={() => setActiveSection('task')}
         >
@@ -102,13 +106,11 @@ function TopicViewer() {
                 <div key={index} className="phrase-card">
                   <div className="phrase-irish">{phrase.irish}</div>
                   <div className="phrase-english">{phrase.english}</div>
-                  <div className="phrase-pronunciation">
-                    🔊 {phrase.pronunciation_tip}
-                  </div>
+                  <div className="phrase-pronunciation">🔊 {phrase.pronunciation_tip}</div>
                 </div>
               ))}
             </div>
-            
+
             {topicData.pronunciation_notes && (
               <div className="pronunciation-tips">
                 <h3>Pronunciation Tips</h3>
@@ -132,9 +134,7 @@ function TopicViewer() {
                 <div key={index} className="vocab-card">
                   <div className="vocab-irish">{word.irish}</div>
                   <div className="vocab-english">{word.english}</div>
-                  <div className="vocab-pronunciation">
-                    {word.pronunciation}
-                  </div>
+                  <div className="vocab-pronunciation">{word.pronunciation}</div>
                 </div>
               ))}
             </div>
@@ -147,9 +147,7 @@ function TopicViewer() {
             <h2>Grammar Rule</h2>
             <div className="grammar-box">
               <h3>{topicData.grammar_rule.title}</h3>
-              <p className="grammar-explanation">
-                {topicData.grammar_rule.explanation}
-              </p>
+              <p className="grammar-explanation">{topicData.grammar_rule.explanation}</p>
               <div className="grammar-examples">
                 <h4>Examples:</h4>
                 <ul>
@@ -187,25 +185,16 @@ function TopicViewer() {
 
       {/* Navigation Footer */}
       <div className="topic-footer">
-        {parseInt(topicId) > 1 && (
-          <button 
-            onClick={() => navigate(`/topici/${parseInt(topicId) - 1}`)}
-            className="footer-nav-button"
-          >
+        {topicId > 1 && (
+          <button onClick={() => navigate(`/topici/${topicId - 1}`)} className="footer-nav-button">
             ← Previous Topic
           </button>
         )}
-        <button 
-          onClick={() => navigate('/topici')}
-          className="footer-nav-button outline"
-        >
+        <button onClick={() => navigate('/topici')} className="footer-nav-button outline">
           All Topics
         </button>
-        {parseInt(topicId) < 20 && (
-          <button 
-            onClick={() => navigate(`/topici/${parseInt(topicId) + 1}`)}
-            className="footer-nav-button"
-          >
+        {topicId < 20 && (
+          <button onClick={() => navigate(`/topici/${topicId + 1}`)} className="footer-nav-button">
             Next Topic →
           </button>
         )}

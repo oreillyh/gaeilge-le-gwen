@@ -1,19 +1,26 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import ApiService from '../../services/api';
+import { useState, useRef, useEffect, type KeyboardEvent } from 'react';
+import { useNavigate } from 'react-router';
+import ApiService, { type TopicInput } from '../../services/api';
 import './AIChat.css';
 
+interface ChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
+  topicData?: TopicInput;
+}
+
 function AIChat() {
-  const [messages, setMessages] = useState([
+  const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: 'assistant',
-      content: 'Hi! I\'m your AI assistant for creating Irish language content. I can help you:\n\n• Generate complete topics\n• Create phrases and vocabulary\n• Write grammar explanations\n• Suggest improvements\n\nWhat would you like to create today?'
-    }
+      content:
+        "Hi! I'm your AI assistant for creating Irish language content. I can help you:\n\n• Generate complete topics\n• Create phrases and vocabulary\n• Write grammar explanations\n• Suggest improvements\n\nWhat would you like to create today?",
+    },
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
-  const [, setGeneratedTopic] = useState(null);
-  const messagesEndRef = useRef(null);
+  const [, setGeneratedTopic] = useState<TopicInput | null>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
   const scrollToBottom = () => {
@@ -27,69 +34,86 @@ function AIChat() {
   const handleSend = async () => {
     if (!input.trim()) return;
 
-    const userMessage = { role: 'user', content: input };
-    setMessages(prev => [...prev, userMessage]);
+    const userMessage: ChatMessage = { role: 'user', content: input };
+    setMessages((prev) => [...prev, userMessage]);
     setInput('');
     setLoading(true);
 
     try {
       // Check if this is a topic generation request
-      const isTopicRequest = input.toLowerCase().includes('generate') || 
-                            input.toLowerCase().includes('create') ||
-                            input.toLowerCase().includes('topic');
+      const isTopicRequest =
+        input.toLowerCase().includes('generate') ||
+        input.toLowerCase().includes('create') ||
+        input.toLowerCase().includes('topic');
 
       if (isTopicRequest) {
         const response = await ApiService.aiGenerateTopic(input);
-        
-        if (response.success) {
-          setGeneratedTopic(response.topic);
-          setMessages(prev => [...prev, {
-            role: 'assistant',
-            content: `I've generated a topic based on your request! Here's a preview:\n\n**${response.topic.topic_name}** (${response.topic.topic_desc})\n\n• ${response.topic.core_phrases?.length || 0} core phrases\n• ${response.topic.vocabulary?.length || 0} vocabulary items\n• Grammar rule: ${response.topic.grammar_rule?.title || 'N/A'}\n\nWould you like to save this topic or make changes?`,
-            topicData: response.topic
-          }]);
+
+        if (response.success && response.topic) {
+          const topic = response.topic;
+          setGeneratedTopic(topic);
+          setMessages((prev) => [
+            ...prev,
+            {
+              role: 'assistant',
+              content: `I've generated a topic based on your request! Here's a preview:\n\n**${topic.topic_name}** (${topic.topic_desc})\n\n• ${topic.core_phrases?.length || 0} core phrases\n• ${topic.vocabulary?.length || 0} vocabulary items\n• Grammar rule: ${topic.grammar_rule?.title || 'N/A'}\n\nWould you like to save this topic or make changes?`,
+              topicData: topic,
+            },
+          ]);
         } else {
-          setMessages(prev => [...prev, {
-            role: 'assistant',
-            content: `Sorry, I couldn't generate that topic: ${response.error || 'unknown error'}`
-          }]);
+          setMessages((prev) => [
+            ...prev,
+            {
+              role: 'assistant',
+              content: `Sorry, I couldn't generate that topic: ${response.error || 'unknown error'}`,
+            },
+          ]);
         }
       } else {
         // Regular chat
-        const context = messages.map(m => m.content).join('\n\n');
+        const context = messages.map((m) => m.content).join('\n\n');
         const response = await ApiService.aiChat(input, context);
-        
-        setMessages(prev => [...prev, {
-          role: 'assistant',
-          content: response.response ?? `Sorry, something went wrong: ${response.error || 'unknown error'}`
-        }]);
+
+        setMessages((prev) => [
+          ...prev,
+          {
+            role: 'assistant',
+            content:
+              response.response ??
+              `Sorry, something went wrong: ${response.error || 'unknown error'}`,
+          },
+        ]);
       }
-    } catch (error) {
-      setMessages(prev => [...prev, {
-        role: 'assistant',
-        content: 'Sorry, I encountered an error. Please try again.'
-      }]);
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: 'assistant',
+          content: 'Sorry, I encountered an error. Please try again.',
+        },
+      ]);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleSaveTopic = async (topicData) => {
+  const handleSaveTopic = async (topicData: TopicInput | undefined) => {
+    if (!topicData) return;
     try {
       const response = await ApiService.createTopic(topicData);
       if (response.success) {
         alert('Topic saved successfully!');
         navigate('/admin/dashboard');
       }
-    } catch (error) {
+    } catch {
       alert('Error saving topic');
     }
   };
 
-  const handleKeyPress = (e) => {
+  const handleKeyPress = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      handleSend();
+      void handleSend();
     }
   };
 
@@ -116,14 +140,13 @@ function AIChat() {
               </div>
               {msg.topicData && (
                 <div className="topic-preview">
-                  <button 
-                    onClick={() => handleSaveTopic(msg.topicData)}
-                    className="save-topic-btn"
-                  >
+                  <button onClick={() => handleSaveTopic(msg.topicData)} className="save-topic-btn">
                     💾 Save Topic
                   </button>
-                  <button 
-                    onClick={() => navigate('/admin/create', { state: { topicData: msg.topicData }})}
+                  <button
+                    onClick={() =>
+                      navigate('/admin/create', { state: { topicData: msg.topicData } })
+                    }
                     className="edit-topic-btn"
                   >
                     ✏️ Edit First
@@ -135,7 +158,9 @@ function AIChat() {
           {loading && (
             <div className="message assistant">
               <div className="message-content typing">
-                <span></span><span></span><span></span>
+                <span></span>
+                <span></span>
+                <span></span>
               </div>
             </div>
           )}
@@ -148,7 +173,7 @@ function AIChat() {
             onChange={(e) => setInput(e.target.value)}
             onKeyPress={handleKeyPress}
             placeholder="Ask me to generate content... (e.g., 'Create a topic about food and drink')"
-            rows="3"
+            rows={3}
           />
           <button onClick={handleSend} disabled={loading || !input.trim()}>
             {loading ? 'Generating...' : 'Send'}
@@ -161,9 +186,7 @@ function AIChat() {
         <button onClick={() => setInput('Generate a topic about Irish weather')}>
           Weather Topic
         </button>
-        <button onClick={() => setInput('Create phrases for ordering food')}>
-          Food Phrases
-        </button>
+        <button onClick={() => setInput('Create phrases for ordering food')}>Food Phrases</button>
         <button onClick={() => setInput('Generate vocabulary for family members')}>
           Family Vocabulary
         </button>
