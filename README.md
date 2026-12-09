@@ -37,7 +37,7 @@ Get in touch and manage your learning:
 
 ## Tech Stack
 
-- **Frontend**: React
+- **Frontend**: React 19 + TypeScript (strict), built with Vite; content checked against a Zod schema
 - **Backend**: Python (Flask/FastAPI)
 - **AI**: Amazon Ergo on Amazon Bedrock by default, or the Anthropic Claude API (`AI_PROVIDER=anthropic`), used only in the admin panel and content generation scripts for drafting and refining course content (not exposed to learners)
 - **Language**: Irish (Gaeilge) with English translations
@@ -45,7 +45,7 @@ Get in touch and manage your learning:
 ## Getting Started
 
 ### Prerequisites
-- Node.js 16+ and npm
+- Node.js 22.22+ and npm
 - Python 3.10+
 - For admin content generation only: AWS credentials with Amazon Bedrock access (default, for Amazon Ergo), or an Anthropic API key (from the [Claude Console](https://console.anthropic.com/)) if you set `AI_PROVIDER=anthropic`
 
@@ -88,6 +88,14 @@ npm start
 ```
 
 The application will be available at `http://localhost:3000`
+
+Other frontend commands (run in `frontend/`):
+
+- `npm test`: run the tests (including the course content schema check)
+- `npm run lint` / `npm run format`: lint and format the code
+- `npm run ci`: everything the Amplify build runs (lint, formatting, tests, type check, build)
+
+To point the frontend at an admin API other than `http://localhost:5001/api`, set `VITE_API_URL`.
 
 ## Features
 

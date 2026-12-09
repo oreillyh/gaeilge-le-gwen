@@ -1,40 +1,54 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router';
 import { useAdmin } from '../../contexts/AdminContext';
 import ApiService from '../../services/api';
+import type { Topic } from '../../content/schema';
 import './AdminDashboard.css';
 
+async function fetchTopics(): Promise<Topic[]> {
+  const data = await ApiService.adminGetTopics();
+  return data.topics || [];
+}
+
 function AdminDashboard() {
-  const [topics, setTopics] = useState([]);
+  const [topics, setTopics] = useState<Topic[]>([]);
   const [loading, setLoading] = useState(true);
-  const [view, setView] = useState('list'); // 'list' or 'ai-chat'
+  const [view, setView] = useState<'list' | 'ai-chat'>('list');
   const { logout } = useAdmin();
   const navigate = useNavigate();
 
   useEffect(() => {
-    loadTopics();
+    let active = true;
+    fetchTopics()
+      .then((loaded) => {
+        if (active) setTopics(loaded);
+      })
+      .catch((error: unknown) => console.error('Error loading topics:', error))
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const loadTopics = async () => {
+  const reloadTopics = async () => {
     try {
-      const data = await ApiService.adminGetTopics();
-      setTopics(data.topics || []);
+      setTopics(await fetchTopics());
     } catch (error) {
       console.error('Error loading topics:', error);
-    } finally {
-      setLoading(false);
     }
   };
 
-  const handleEdit = (topicId) => {
+  const handleEdit = (topicId: number) => {
     navigate(`/admin/edit/${topicId}`);
   };
 
-  const handleDelete = async (topicId) => {
+  const handleDelete = async (topicId: number) => {
     if (window.confirm('Are you sure you want to delete this topic?')) {
       try {
         await ApiService.deleteTopic(topicId);
-        loadTopics();
+        await reloadTopics();
       } catch (error) {
         console.error('Error deleting topic:', error);
       }
@@ -47,7 +61,11 @@ function AdminDashboard() {
   };
 
   if (loading) {
-    return <div className="admin-dashboard"><div className="loading">Loading...</div></div>;
+    return (
+      <div className="admin-dashboard">
+        <div className="loading">Loading...</div>
+      </div>
+    );
   }
 
   return (
@@ -57,26 +75,25 @@ function AdminDashboard() {
           <h1>Content Management</h1>
           <p className="admin-subtitle">Gaeilge le Gwen Admin Panel</p>
         </div>
-        <button onClick={handleLogout} className="logout-button">Logout</button>
+        <button onClick={handleLogout} className="logout-button">
+          Logout
+        </button>
       </header>
 
       <nav className="admin-nav">
-        <button 
+        <button
           className={view === 'list' ? 'nav-btn active' : 'nav-btn'}
           onClick={() => setView('list')}
         >
           📚 All Topics ({topics.length})
         </button>
-        <button 
+        <button
           className={view === 'ai-chat' ? 'nav-btn active' : 'nav-btn'}
           onClick={() => setView('ai-chat')}
         >
           🤖 AI Assistant
         </button>
-        <button 
-          className="nav-btn create"
-          onClick={() => navigate('/admin/create')}
-        >
+        <button className="nav-btn create" onClick={() => navigate('/admin/create')}>
           ➕ Create New Topic
         </button>
       </nav>
@@ -84,7 +101,7 @@ function AdminDashboard() {
       {view === 'list' && (
         <div className="topics-manager">
           <div className="topics-list">
-            {topics.map(topic => (
+            {topics.map((topic) => (
               <div key={topic.topic_id} className="topic-item">
                 <div className="topic-info">
                   <span className="topic-id">#{topic.topic_id}</span>
@@ -101,7 +118,10 @@ function AdminDashboard() {
                   <button onClick={() => handleEdit(topic.topic_id)} className="edit-btn">
                     ✏️ Edit
                   </button>
-                  <button onClick={() => navigate(`/topici/${topic.topic_id}`)} className="view-btn">
+                  <button
+                    onClick={() => navigate(`/topici/${topic.topic_id}`)}
+                    className="view-btn"
+                  >
                     👁️ View
                   </button>
                   <button onClick={() => handleDelete(topic.topic_id)} className="delete-btn">
@@ -117,10 +137,7 @@ function AdminDashboard() {
       {view === 'ai-chat' && (
         <div className="ai-chat-container">
           <p className="chat-intro">Use AI to quickly generate or modify topic content</p>
-          <button 
-            onClick={() => navigate('/admin/ai-chat')}
-            className="open-chat-btn"
-          >
+          <button onClick={() => navigate('/admin/ai-chat')} className="open-chat-btn">
             Open AI Chat Assistant →
           </button>
         </div>
