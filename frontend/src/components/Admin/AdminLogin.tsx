@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { useAdmin } from '../../contexts/AdminContext';
+import './legacy-base.css';
 import './AdminLogin.css';
 
 function AdminLogin() {

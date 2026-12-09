@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { useAdmin } from '../../contexts/AdminContext';
 import ApiService from '../../services/api';
 import type { Topic } from '../../content/schema';
+import './legacy-base.css';
 import './AdminDashboard.css';
 
 async function fetchTopics(): Promise<Topic[]> {

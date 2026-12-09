@@ -1,7 +1,6 @@
 import { BrowserRouter, Routes, Route } from 'react-router';
-import './App.css';
 import { AdminProvider } from './contexts/AdminContext';
-import Sidebar from './components/Navigation/Sidebar';
+import { AppShell } from './components/layout/AppShell';
 import Topics from './components/Topics/Topics';
 import TopicViewer from './components/Topics/TopicViewer';
 import Lessons from './components/Lessons/Lessons';
@@ -12,29 +11,26 @@ import AIChat from './components/Admin/AIChat';
 
 export function AppRoutes() {
   return (
-    <div className="app">
+    <div className="flex min-h-screen">
       <Routes>
-        {/* Admin Routes (No Sidebar) */}
+        {/* Admin routes: their own full-page layout */}
         <Route path="/admin/login" element={<AdminLogin />} />
         <Route path="/admin/dashboard" element={<AdminDashboard />} />
         <Route path="/admin/ai-chat" element={<AIChat />} />
 
-        {/* Public Routes (With Sidebar) */}
+        {/* Learner routes: inside the app shell (top bar, phone tab bar) */}
         <Route
           path="*"
           element={
-            <>
-              <Sidebar />
-              <main className="main-content">
-                <Routes>
-                  <Route path="/" element={<Topics />} />
-                  <Route path="/topici" element={<Topics />} />
-                  <Route path="/topici/:topicId" element={<TopicViewer />} />
-                  <Route path="/aiseanna" element={<Lessons />} />
-                  <Route path="/teagmhail" element={<Contact />} />
-                </Routes>
-              </main>
-            </>
+            <AppShell>
+              <Routes>
+                <Route path="/" element={<Topics />} />
+                <Route path="/topici" element={<Topics />} />
+                <Route path="/topici/:topicId" element={<TopicViewer />} />
+                <Route path="/aiseanna" element={<Lessons />} />
+                <Route path="/teagmhail" element={<Contact />} />
+              </Routes>
+            </AppShell>
           }
         />
       </Routes>

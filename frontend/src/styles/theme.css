@@ -1,0 +1,49 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens - direction B "Spraoi".
+ * Named by role, so a dark theme only needs new values here.
+ * Text pairs are checked for WCAG AA contrast (4.5:1 or better).
+ */
+@theme {
+  --font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Space Grotesk Variable', 'Inter Variable', system-ui, sans-serif;
+
+  --color-bg: #f3f6fa; /* Spéir: page background */
+  --color-surface: #ffffff; /* cards, header, panels */
+  --color-ink: #0f1b2d; /* Dúch: main text */
+  --color-muted: #4a5a70; /* secondary text: 6.4:1 on bg, 7:1 on surface */
+  --color-line: #dce3ee; /* borders and dividers */
+  --color-primary: #2450c8; /* Gorm: actions, active states; white text 6.8:1 */
+  --color-primary-strong: #1a3c99; /* text on primary-soft, hover */
+  --color-primary-soft: #e4ecfb; /* selected pills, tab track */
+  --color-accent-soft: #fde7df; /* Coiréal: highlights such as revealed answers */
+  --color-accent-strong: #b23a1d; /* eyebrow labels; 5.5:1 on bg */
+
+  --radius-card: 1.5rem;
+  --shadow-card: 0 1px 2px rgb(15 27 45 / 0.06), 0 8px 24px rgb(15 27 45 / 0.06);
+}
+
+@layer base {
+  html {
+    background-color: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* One visible focus style for every interactive element */
+  :focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
