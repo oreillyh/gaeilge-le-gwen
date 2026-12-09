@@ -1,18 +1,13 @@
-import './Contact.css';
+import { Card } from '../ui/Card';
+import { PageHeader } from '../ui/PageHeader';
 
 function Contact() {
   return (
-    <div className="contact-container">
-      <header className="page-header">
-        <h1>Teagmháil</h1>
-        <p className="page-subtitle">Contact details</p>
-      </header>
-
-      <div className="contact-content">
-        <div className="contact-placeholder">
-          <p>Contact information and user settings will appear here.</p>
-        </div>
-      </div>
+    <div className="flex flex-col gap-8">
+      <PageHeader title="Teagmháil" description="Contact details" />
+      <Card>
+        <p className="text-muted">Contact information and user settings will appear here.</p>
+      </Card>
     </div>
   );
 }

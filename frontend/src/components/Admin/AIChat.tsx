@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router';
 import ApiService, { type TopicInput } from '../../services/api';
+import './legacy-base.css';
 import './AIChat.css';
 
 interface ChatMessage {
