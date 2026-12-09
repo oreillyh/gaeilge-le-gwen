@@ -1,62 +1,113 @@
 from flask import Flask, request, jsonify
 from flask_cors import CORS
+import hmac
 import os
 import json
+import secrets
 from dotenv import load_dotenv
 from functools import wraps
 
 import anthropic
+from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
+from pydantic import ValidationError
 
 import claude_client
 
 # Load environment variables
 load_dotenv()
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
 app = Flask(__name__)
-CORS(app)
+app.config.update(
+    # Content lives next to this file, whatever directory the server is started from
+    CONTENT_FILE=os.getenv('CONTENT_FILE', os.path.join(BASE_DIR, 'generated_content', 'all_topics.json')),
+    FRONTEND_CONTENT_FILE=os.getenv(
+        'FRONTEND_CONTENT_FILE',
+        os.path.join(BASE_DIR, '..', 'frontend', 'src', 'data', 'all_topics.json'),
+    ),
+    # No default password: login is refused until ADMIN_PASSWORD is set
+    ADMIN_PASSWORD=os.getenv('ADMIN_PASSWORD', ''),
+    # Signs login tokens. Without ADMIN_TOKEN_SECRET a random one is used,
+    # so restarting the server signs everyone out.
+    SECRET_KEY=os.getenv('ADMIN_TOKEN_SECRET') or secrets.token_hex(32),
+    TOKEN_MAX_AGE_SECONDS=int(os.getenv('ADMIN_TOKEN_MAX_AGE_SECONDS', str(12 * 60 * 60))),
+)
 
-# Simple admin password (in production, use proper authentication)
-ADMIN_PASSWORD = os.getenv('ADMIN_PASSWORD', 'admin123')
+# Only the admin frontend may call this API from a browser
+ALLOWED_ORIGINS = [o.strip() for o in os.getenv('ALLOWED_ORIGINS', 'http://localhost:3000').split(',') if o.strip()]
+CORS(app, origins=ALLOWED_ORIGINS)
 
-# Path to content files
-CONTENT_DIR = 'generated_content'
-ALL_TOPICS_FILE = os.path.join(CONTENT_DIR, 'all_topics.json')
+EMPTY_COURSE = {"course_name": "Gaeilge le Gwen - Beginner Course", "total_topics": 0, "topics": []}
 
-# Authentication decorator
+
+# ============= AUTH =============
+
+def _token_serializer():
+    return URLSafeTimedSerializer(app.config['SECRET_KEY'], salt='gaeilge-le-gwen-admin')
+
+
+def issue_token():
+    return _token_serializer().dumps({'role': 'admin'})
+
+
+def token_is_valid(token):
+    try:
+        data = _token_serializer().loads(token, max_age=app.config['TOKEN_MAX_AGE_SECONDS'])
+    except (SignatureExpired, BadSignature):
+        return False
+    return isinstance(data, dict) and data.get('role') == 'admin'
+
+
 def require_auth(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
-        auth_header = request.headers.get('Authorization')
-        if not auth_header or auth_header != f'Bearer {ADMIN_PASSWORD}':
-            return jsonify({'error': 'Unauthorized'}), 401
+        auth_header = request.headers.get('Authorization', '')
+        scheme, _, token = auth_header.partition(' ')
+        if scheme != 'Bearer' or not token or not token_is_valid(token):
+            return jsonify({'error': 'Your session has expired. Please log in again.'}), 401
         return f(*args, **kwargs)
     return decorated_function
 
-# Load all topics
+
+# ============= CONTENT =============
+
 def load_all_topics():
     try:
-        with open(ALL_TOPICS_FILE, 'r', encoding='utf-8') as f:
+        with open(app.config['CONTENT_FILE'], 'r', encoding='utf-8') as f:
             return json.load(f)
     except FileNotFoundError:
-        return {"course_name": "Gaeilge le Gwen - Beginner Course", "total_topics": 0, "topics": []}
+        return dict(EMPTY_COURSE, topics=[])
 
-# Save all topics
+
 def save_all_topics(data):
-    with open(ALL_TOPICS_FILE, 'w', encoding='utf-8') as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
-    
-    # Also save to frontend
-    frontend_path = '../frontend/src/data/all_topics.json'
-    with open(frontend_path, 'w', encoding='utf-8') as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
+    data['total_topics'] = len(data['topics'])
+    # Write the backend copy and the copy the frontend bundles
+    for path in (app.config['CONTENT_FILE'], app.config['FRONTEND_CONTENT_FILE']):
+        with open(path, 'w', encoding='utf-8') as f:
+            json.dump(data, f, indent=2, ensure_ascii=False)
+            f.write('\n')
+
+
+def validate_topic(body):
+    """Check a topic against the shared Topic schema; returns (topic_dict, error_response)."""
+    if not isinstance(body, dict):
+        return None, (jsonify({'error': 'Request body must be a JSON object'}), 400)
+    try:
+        topic = claude_client.Topic.model_validate(body)
+    except ValidationError as e:
+        details = json.loads(e.json(include_url=False))
+        return None, (jsonify({'error': 'Invalid topic', 'details': details}), 400)
+    return topic.model_dump(), None
+
 
 # ============= PUBLIC ENDPOINTS =============
 
 @app.route('/api/topics', methods=['GET'])
 def get_topics():
     """Get all topics"""
-    data = load_all_topics()
-    return jsonify(data)
+    return jsonify(load_all_topics())
+
 
 @app.route('/api/topics/<int:topic_id>', methods=['GET'])
 def get_topic(topic_id):
@@ -67,69 +118,80 @@ def get_topic(topic_id):
         return jsonify(topic)
     return jsonify({'error': 'Topic not found'}), 404
 
+
 # ============= ADMIN ENDPOINTS =============
 
 @app.route('/api/admin/login', methods=['POST'])
 def admin_login():
-    """Admin login"""
-    password = request.json.get('password')
-    if password == ADMIN_PASSWORD:
-        return jsonify({'success': True, 'token': ADMIN_PASSWORD})
+    """Admin login: returns a signed token that expires, never the password"""
+    expected = app.config['ADMIN_PASSWORD']
+    if not expected:
+        return jsonify({'error': 'Admin login is not set up: add ADMIN_PASSWORD to backend/.env'}), 503
+
+    password = (request.get_json(silent=True) or {}).get('password')
+    if isinstance(password, str) and hmac.compare_digest(password.encode(), expected.encode()):
+        return jsonify({
+            'success': True,
+            'token': issue_token(),
+            'expires_in': app.config['TOKEN_MAX_AGE_SECONDS'],
+        })
     return jsonify({'error': 'Invalid password'}), 401
+
 
 @app.route('/api/admin/topics', methods=['GET'])
 @require_auth
 def admin_get_topics():
     """Admin: Get all topics with full details"""
-    data = load_all_topics()
-    return jsonify(data)
+    return jsonify(load_all_topics())
+
 
 @app.route('/api/admin/topics', methods=['POST'])
 @require_auth
 def admin_create_topic():
     """Admin: Create a new topic"""
-    new_topic = request.json
+    topic, error = validate_topic(request.get_json(silent=True))
+    if error:
+        return error
+
     data = load_all_topics()
-    
-    # Assign new topic ID
-    max_id = max([t['topic_id'] for t in data['topics']], default=0)
-    new_topic['topic_id'] = max_id + 1
-    
+    max_id = max((t['topic_id'] for t in data['topics']), default=0)
+    new_topic = {'topic_id': max_id + 1, **topic}
     data['topics'].append(new_topic)
-    data['total_topics'] = len(data['topics'])
-    
     save_all_topics(data)
-    
-    return jsonify({'success': True, 'topic': new_topic})
+
+    return jsonify({'success': True, 'topic': new_topic}), 201
+
 
 @app.route('/api/admin/topics/<int:topic_id>', methods=['PUT'])
 @require_auth
 def admin_update_topic(topic_id):
-    """Admin: Update an existing topic"""
-    updated_topic = request.json
+    """Admin: Update an existing topic (its id comes from the URL)"""
+    topic, error = validate_topic(request.get_json(silent=True))
+    if error:
+        return error
+
     data = load_all_topics()
-    
-    # Find and update topic
-    for i, topic in enumerate(data['topics']):
-        if topic['topic_id'] == topic_id:
-            data['topics'][i] = updated_topic
+    for i, existing in enumerate(data['topics']):
+        if existing['topic_id'] == topic_id:
+            updated = {'topic_id': topic_id, **topic}
+            data['topics'][i] = updated
             save_all_topics(data)
-            return jsonify({'success': True, 'topic': updated_topic})
-    
+            return jsonify({'success': True, 'topic': updated})
+
     return jsonify({'error': 'Topic not found'}), 404
+
 
 @app.route('/api/admin/topics/<int:topic_id>', methods=['DELETE'])
 @require_auth
 def admin_delete_topic(topic_id):
     """Admin: Delete a topic"""
     data = load_all_topics()
-    
-    # Filter out the topic
-    data['topics'] = [t for t in data['topics'] if t['topic_id'] != topic_id]
-    data['total_topics'] = len(data['topics'])
-    
+    remaining = [t for t in data['topics'] if t['topic_id'] != topic_id]
+    if len(remaining) == len(data['topics']):
+        return jsonify({'error': 'Topic not found'}), 404
+
+    data['topics'] = remaining
     save_all_topics(data)
-    
     return jsonify({'success': True})
 
 # ============= AI CHAT ENDPOINTS =============
