@@ -1,10 +1,15 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
-import { API_BASE } from '../services/api';
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import api, {
+  ApiError,
+  TOKEN_STORAGE_KEY,
+  UNAUTHORIZED_EVENT,
+  getStoredToken,
+} from '../services/api';
 
 interface AdminContextValue {
   isAuthenticated: boolean;
-  token: string | null;
-  login: (password: string) => Promise<boolean>;
+  /** Resolves to an error message, or null on success */
+  login: (password: string) => Promise<string | null>;
   logout: () => void;
 }
 
@@ -19,41 +24,42 @@ export function useAdmin(): AdminContextValue {
   return context;
 }
 
+function storeToken(token: string | null) {
+  try {
+    if (token) sessionStorage.setItem(TOKEN_STORAGE_KEY, token);
+    else sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+  } catch {
+    // Storage blocked: the session lasts until the page reloads
+  }
+}
+
 export function AdminProvider({ children }: { children: ReactNode }) {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem('admin_token'));
+  const [isAuthenticated, setIsAuthenticated] = useState(() => getStoredToken() !== null);
 
-  const login = async (password: string): Promise<boolean> => {
+  const logout = useCallback(() => {
+    storeToken(null);
+    setIsAuthenticated(false);
+  }, []);
+
+  // The API rejected the token (expired, or the server restarted)
+  useEffect(() => {
+    window.addEventListener(UNAUTHORIZED_EVENT, logout);
+    return () => window.removeEventListener(UNAUTHORIZED_EVENT, logout);
+  }, [logout]);
+
+  const login = async (password: string): Promise<string | null> => {
     try {
-      const response = await fetch(`${API_BASE}/admin/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password }),
-      });
-
-      const data = (await response.json()) as { success?: boolean; token?: string };
-
-      if (data.success && data.token) {
-        setToken(data.token);
-        setIsAuthenticated(true);
-        localStorage.setItem('admin_token', data.token);
-        return true;
-      }
-      return false;
+      const { token } = await api.login(password);
+      storeToken(token);
+      setIsAuthenticated(true);
+      return null;
     } catch (error) {
-      console.error('Login error:', error);
-      return false;
+      return error instanceof ApiError ? error.message : 'Login failed. Please try again.';
     }
   };
 
-  const logout = () => {
-    setToken(null);
-    setIsAuthenticated(false);
-    localStorage.removeItem('admin_token');
-  };
-
   return (
-    <AdminContext.Provider value={{ isAuthenticated, token, login, logout }}>
+    <AdminContext.Provider value={{ isAuthenticated, login, logout }}>
       {children}
     </AdminContext.Provider>
   );

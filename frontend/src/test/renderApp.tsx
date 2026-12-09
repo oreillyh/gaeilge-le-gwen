@@ -1,7 +1,6 @@
 import { act, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { AppRoutes } from '../App';
-import { AdminProvider } from '../contexts/AdminContext';
 
 /**
  * Renders the app's routes at the given path, without a real browser URL.
@@ -11,11 +10,9 @@ export async function renderApp(path: string) {
   let result: ReturnType<typeof render> | undefined;
   await act(async () => {
     result = render(
-      <AdminProvider>
-        <MemoryRouter initialEntries={[path]}>
-          <AppRoutes />
-        </MemoryRouter>
-      </AdminProvider>,
+      <MemoryRouter initialEntries={[path]}>
+        <AppRoutes />
+      </MemoryRouter>,
     );
   });
   if (!result) throw new Error('renderApp: render did not run');

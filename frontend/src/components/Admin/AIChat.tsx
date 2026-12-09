@@ -1,197 +1,247 @@
-import { useState, useRef, useEffect, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router';
-import ApiService, { type TopicInput } from '../../services/api';
-import './legacy-base.css';
-import './AIChat.css';
+import api, { ApiError, type ChatResponse, type TopicInput } from '../../services/api';
+import { cn } from '../../lib/cn';
+import { Button } from '../ui/Button';
+import { Card } from '../ui/Card';
+import { TextAreaField } from '../ui/Field';
+import { PageHeader } from '../ui/PageHeader';
+
+type Mode = 'chat' | 'topic';
 
 interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
-  topicData?: TopicInput;
+  usage?: ChatResponse['usage'];
+  topic?: TopicInput;
+  error?: boolean;
 }
 
+const MODES: Record<Mode, { label: string; hint: string; placeholder: string }> = {
+  chat: {
+    label: 'Chat',
+    hint: 'Ask questions, get phrase ideas, check grammar.',
+    placeholder: 'e.g. Suggest five phrases for ordering coffee',
+  },
+  topic: {
+    label: 'Draft a topic',
+    hint: 'Describe a topic; you get a full draft to check and save.',
+    placeholder: 'e.g. Topic: Na Séasúir (the seasons), beginner level',
+  },
+};
+const MODE_ORDER: Mode[] = ['chat', 'topic'];
+
+const SUGGESTIONS: { mode: Mode; text: string }[] = [
+  { mode: 'topic', text: 'Topic: An Aimsir (the weather), beginner level' },
+  { mode: 'chat', text: 'Suggest phrases for ordering food in a café' },
+  { mode: 'chat', text: 'List family vocabulary with pronunciation' },
+];
+
 function AIChat() {
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      role: 'assistant',
-      content:
-        "Hi! I'm your AI assistant for creating Irish language content. I can help you:\n\n• Generate complete topics\n• Create phrases and vocabulary\n• Write grammar explanations\n• Suggest improvements\n\nWhat would you like to create today?",
-    },
-  ]);
-  const [input, setInput] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [, setGeneratedTopic] = useState<TopicInput | null>(null);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
-
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
-
+  const [mode, setMode] = useState<Mode>('chat');
+  const [input, setInput] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [saved, setSaved] = useState<Record<number, string>>({});
+  const endRef = useRef<HTMLDivElement>(null);
+  const currentMode = MODES[mode];
   useEffect(() => {
-    scrollToBottom();
+    if (messages.length > 0)
+      endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [messages]);
 
-  const handleSend = async () => {
-    if (!input.trim()) return;
-
-    const userMessage: ChatMessage = { role: 'user', content: input };
-    setMessages((prev) => [...prev, userMessage]);
+  const send = async () => {
+    const text = input.trim();
+    if (!text || busy) return;
+    const history = messages
+      .filter((m) => !m.error)
+      .map((m) => `${m.role === 'user' ? 'Admin' : 'Assistant'}: ${m.content}`)
+      .join('\n\n');
+    setMessages((prev) => [...prev, { role: 'user', content: text }]);
     setInput('');
-    setLoading(true);
-
+    setBusy(true);
     try {
-      // Check if this is a topic generation request
-      const isTopicRequest =
-        input.toLowerCase().includes('generate') ||
-        input.toLowerCase().includes('create') ||
-        input.toLowerCase().includes('topic');
-
-      if (isTopicRequest) {
-        const response = await ApiService.aiGenerateTopic(input);
-
-        if (response.success && response.topic) {
-          const topic = response.topic;
-          setGeneratedTopic(topic);
-          setMessages((prev) => [
-            ...prev,
-            {
-              role: 'assistant',
-              content: `I've generated a topic based on your request! Here's a preview:\n\n**${topic.topic_name}** (${topic.topic_desc})\n\n• ${topic.core_phrases?.length || 0} core phrases\n• ${topic.vocabulary?.length || 0} vocabulary items\n• Grammar rule: ${topic.grammar_rule?.title || 'N/A'}\n\nWould you like to save this topic or make changes?`,
-              topicData: topic,
-            },
-          ]);
-        } else {
-          setMessages((prev) => [
-            ...prev,
-            {
-              role: 'assistant',
-              content: `Sorry, I couldn't generate that topic: ${response.error || 'unknown error'}`,
-            },
-          ]);
-        }
-      } else {
-        // Regular chat
-        const context = messages.map((m) => m.content).join('\n\n');
-        const response = await ApiService.aiChat(input, context);
-
+      if (mode === 'topic') {
+        const { topic } = await api.aiGenerateTopic(text);
         setMessages((prev) => [
           ...prev,
           {
             role: 'assistant',
-            content:
-              response.response ??
-              `Sorry, something went wrong: ${response.error || 'unknown error'}`,
+            content: `Draft ready: ${topic.topic_name} (${topic.topic_desc}). ${topic.core_phrases.length} phrases, ${topic.vocabulary.length} words, grammar: ${topic.grammar_rule.title}.`,
+            topic,
           },
         ]);
+      } else {
+        const reply = await api.aiChat(text, history);
+        setMessages((prev) => [
+          ...prev,
+          { role: 'assistant', content: reply.response, usage: reply.usage },
+        ]);
       }
-    } catch {
+    } catch (error) {
       setMessages((prev) => [
         ...prev,
         {
           role: 'assistant',
-          content: 'Sorry, I encountered an error. Please try again.',
+          error: true,
+          content:
+            error instanceof ApiError ? error.message : 'Something went wrong. Please try again.',
         },
       ]);
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
   };
 
-  const handleSaveTopic = async (topicData: TopicInput | undefined) => {
-    if (!topicData) return;
-    try {
-      const response = await ApiService.createTopic(topicData);
-      if (response.success) {
-        alert('Topic saved successfully!');
-        navigate('/admin/dashboard');
-      }
-    } catch {
-      alert('Error saving topic');
-    }
+  const onSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    void send();
   };
 
-  const handleKeyPress = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+  const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      void handleSend();
+      void send();
+    }
+  };
+
+  const saveTopic = async (index: number, topic: TopicInput | undefined) => {
+    if (!topic) return;
+    try {
+      const result = await api.createTopic(topic);
+      setSaved((prev) => ({ ...prev, [index]: `Saved as topic ${result.topic.topic_id}.` }));
+    } catch (error) {
+      setSaved((prev) => ({
+        ...prev,
+        [index]: error instanceof ApiError ? `Save failed: ${error.message}` : 'Save failed.',
+      }));
     }
   };
 
   return (
-    <div className="ai-chat">
-      <header className="chat-header">
-        <div>
-          <h1>🤖 AI Assistant</h1>
-          <p>Generate and manage content with AI</p>
-        </div>
-        <button onClick={() => navigate('/admin/dashboard')} className="back-btn">
-          ← Back to Dashboard
-        </button>
-      </header>
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title="AI assistant"
+        titleLang="en"
+        description="Drafts are a starting point: check the Irish before publishing."
+      />
 
-      <div className="chat-container">
-        <div className="messages">
-          {messages.map((msg, index) => (
-            <div key={index} className={`message ${msg.role}`}>
-              <div className="message-content">
-                {msg.content.split('\n').map((line, i) => (
-                  <p key={i}>{line}</p>
-                ))}
-              </div>
-              {msg.topicData && (
-                <div className="topic-preview">
-                  <button onClick={() => handleSaveTopic(msg.topicData)} className="save-topic-btn">
-                    💾 Save Topic
-                  </button>
-                  <button
+      <Card className="flex flex-col gap-4">
+        <ol aria-label="Conversation" aria-live="polite" className="flex flex-col gap-4">
+          {messages.length === 0 && (
+            <li className="text-muted">
+              Start a chat or draft a topic. Your conversation is not saved when you leave this
+              page.
+            </li>
+          )}
+          {messages.map((message, index) => (
+            <li
+              key={index}
+              className={cn(
+                'max-w-[85%] rounded-2xl px-4 py-3',
+                message.role === 'user' ? 'self-end bg-primary text-white' : 'self-start bg-bg',
+                message.error && 'bg-accent-soft',
+              )}
+            >
+              <span className="sr-only">{message.role === 'user' ? 'You:' : 'Assistant:'}</span>
+              <p className="whitespace-pre-wrap">{message.content}</p>
+              {message.usage && (
+                <p className="mt-2 text-xs text-muted">
+                  {message.usage.prompt_tokens} tokens in · {message.usage.completion_tokens} out
+                </p>
+              )}
+              {message.topic && (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <Button
+                    variant="secondary"
+                    className="min-h-11"
                     onClick={() =>
-                      navigate('/admin/create', { state: { topicData: msg.topicData } })
+                      navigate('/admin/topics/new', { state: { topicData: message.topic } })
                     }
-                    className="edit-topic-btn"
                   >
-                    ✏️ Edit First
-                  </button>
+                    Review and edit
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    className="min-h-11"
+                    disabled={index in saved}
+                    onClick={() => void saveTopic(index, message.topic)}
+                  >
+                    Save as is
+                  </Button>
+                  {saved[index] && <span className="text-sm font-semibold">{saved[index]}</span>}
                 </div>
               )}
-            </div>
+            </li>
           ))}
-          {loading && (
-            <div className="message assistant">
-              <div className="message-content typing">
-                <span></span>
-                <span></span>
-                <span></span>
-              </div>
-            </div>
+          {busy && (
+            <li className="self-start rounded-2xl bg-bg px-4 py-3 text-muted">
+              {mode === 'topic' ? 'Drafting the topic… this can take 20 seconds.' : 'Thinking…'}
+            </li>
           )}
-          <div ref={messagesEndRef} />
-        </div>
+        </ol>
+        <div ref={endRef} />
+      </Card>
 
-        <div className="chat-input">
-          <textarea
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyPress={handleKeyPress}
-            placeholder="Ask me to generate content... (e.g., 'Create a topic about food and drink')"
-            rows={3}
-          />
-          <button onClick={handleSend} disabled={loading || !input.trim()}>
-            {loading ? 'Generating...' : 'Send'}
-          </button>
-        </div>
-      </div>
+      <form onSubmit={onSubmit} className="flex flex-col gap-4">
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-2 font-semibold">What do you want to do?</legend>
+          <div className="flex flex-wrap gap-2">
+            {MODE_ORDER.map((value) => ({ value, ...MODES[value] })).map((m) => (
+              <label
+                key={m.value}
+                className={cn(
+                  'inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-2 px-4 font-semibold has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-primary',
+                  mode === m.value
+                    ? 'border-primary bg-primary-soft text-primary-strong'
+                    : 'border-line bg-surface',
+                )}
+              >
+                <input
+                  type="radio"
+                  name="mode"
+                  value={m.value}
+                  checked={mode === m.value}
+                  onChange={() => setMode(m.value)}
+                  className="sr-only"
+                />
+                {m.label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
 
-      <div className="chat-suggestions">
-        <p>Try these:</p>
-        <button onClick={() => setInput('Generate a topic about Irish weather')}>
-          Weather Topic
-        </button>
-        <button onClick={() => setInput('Create phrases for ordering food')}>Food Phrases</button>
-        <button onClick={() => setInput('Generate vocabulary for family members')}>
-          Family Vocabulary
-        </button>
-      </div>
+        <TextAreaField
+          label={mode === 'topic' ? 'Describe the topic' : 'Message'}
+          hint={`${currentMode.hint} Enter sends; Shift+Enter adds a line.`}
+          placeholder={currentMode.placeholder}
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={onKeyDown}
+        />
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-2">
+            {SUGGESTIONS.map((s) => (
+              <Button
+                key={s.text}
+                variant="ghost"
+                className="min-h-11 text-sm"
+                onClick={() => {
+                  setMode(s.mode);
+                  setInput(s.text);
+                }}
+              >
+                {s.text}
+              </Button>
+            ))}
+          </div>
+          <Button type="submit" disabled={busy || input.trim() === ''}>
+            {busy ? 'Working…' : mode === 'topic' ? 'Draft topic' : 'Send'}
+          </Button>
+        </div>
+      </form>
     </div>
   );
 }

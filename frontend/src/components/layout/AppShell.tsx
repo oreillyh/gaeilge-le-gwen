@@ -124,9 +124,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       </main>
       <footer className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 pt-4 pb-24 text-sm text-muted sm:px-6 md:pb-8 lg:px-10">
         <span lang="ga">Go n-éirí an t-ádh leat!</span>
-        <Link to="/admin/login" className="rounded px-1 underline-offset-4 hover:underline">
-          Admin
-        </Link>
+        {__ADMIN_ENABLED__ && (
+          <Link to="/admin" className="rounded px-1 underline-offset-4 hover:underline">
+            Admin
+          </Link>
+        )}
       </footer>
       <MobileTabBar />
     </div>

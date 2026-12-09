@@ -8,3 +8,6 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+/** Replaced at build time (vite.config.ts): whether the admin is built into the app. */
+declare const __ADMIN_ENABLED__: boolean;

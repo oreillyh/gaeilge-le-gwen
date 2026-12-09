@@ -1,66 +1,79 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { useAdmin } from '../../contexts/AdminContext';
-import './legacy-base.css';
-import './AdminLogin.css';
+import { Button } from '../ui/Button';
+import { Card } from '../ui/Card';
 
 function AdminLogin() {
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const { login } = useAdmin();
+  const { login, isAuthenticated } = useAdmin();
   const navigate = useNavigate();
+  const location = useLocation();
+  const from = (location.state as { from?: string } | null)?.from ?? '/admin';
+
+  if (isAuthenticated) return <Navigate to={from} replace />;
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setError('');
+    setError(null);
     setLoading(true);
-
-    const success = await login(password);
-
-    if (success) {
-      navigate('/admin/dashboard');
-    } else {
-      setError('Invalid password');
-    }
-
+    const message = await login(password);
     setLoading(false);
+    if (message) setError(message);
+    else navigate(from, { replace: true });
   };
 
   return (
-    <div className="admin-login">
-      <div className="login-card">
-        <h1>Admin Login</h1>
-        <p className="login-subtitle">Gaeilge le Gwen Content Management</p>
+    <main className="flex min-h-screen flex-1 items-center justify-center p-4">
+      <Card padding="lg" className="w-full max-w-md">
+        <h1 className="font-display text-3xl font-bold">Admin login</h1>
+        <p lang="ga" className="mt-1 text-muted">
+          Gaeilge le Gwen
+        </p>
 
-        <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label htmlFor="password">Password</label>
+        <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4" noValidate>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="password" className="font-semibold">
+              Password
+            </label>
             <input
               type="password"
               id="password"
+              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter admin password"
               required
-              autoFocus
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? 'login-error' : undefined}
+              className="min-h-12 rounded-xl border-2 border-line bg-surface px-4 focus-visible:border-primary"
             />
           </div>
 
-          {error && <div className="error-message">{error}</div>}
+          {error && (
+            <p
+              id="login-error"
+              role="alert"
+              className="rounded-xl bg-accent-soft px-4 py-3 font-semibold"
+            >
+              {error}
+            </p>
+          )}
 
-          <button type="submit" disabled={loading} className="login-button">
-            {loading ? 'Logging in...' : 'Login'}
-          </button>
+          <Button type="submit" disabled={loading || password === ''}>
+            {loading ? 'Logging in…' : 'Log in'}
+          </Button>
         </form>
 
-        <div className="login-footer">
-          <button onClick={() => navigate('/')} className="back-link">
-            ← Back to Home
-          </button>
-        </div>
-      </div>
-    </div>
+        <Link
+          to="/"
+          className="mt-6 inline-block rounded font-semibold text-primary underline-offset-4 hover:underline"
+        >
+          ← Back to the site
+        </Link>
+      </Card>
+    </main>
   );
 }
 

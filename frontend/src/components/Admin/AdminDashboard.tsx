@@ -1,148 +1,172 @@
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router';
-import { useAdmin } from '../../contexts/AdminContext';
-import ApiService from '../../services/api';
+import { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router';
 import type { Topic } from '../../content/schema';
-import './legacy-base.css';
-import './AdminDashboard.css';
+import api, { ApiError } from '../../services/api';
+import { Button, ButtonLink } from '../ui/Button';
+import { Card } from '../ui/Card';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { TextField } from '../ui/Field';
+import { PageHeader } from '../ui/PageHeader';
 
-async function fetchTopics(): Promise<Topic[]> {
-  const data = await ApiService.adminGetTopics();
-  return data.topics || [];
+function matches(topic: Topic, query: string): boolean {
+  const q = query.trim().toLocaleLowerCase();
+  if (!q) return true;
+  return (
+    String(topic.topic_id) === q ||
+    topic.topic_name.toLocaleLowerCase().includes(q) ||
+    topic.topic_desc.toLocaleLowerCase().includes(q)
+  );
 }
 
 function AdminDashboard() {
-  const [topics, setTopics] = useState<Topic[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [view, setView] = useState<'list' | 'ai-chat'>('list');
-  const { logout } = useAdmin();
-  const navigate = useNavigate();
+  const location = useLocation();
+  const flash = (location.state as { message?: string } | null)?.message;
+  const [topics, setTopics] = useState<Topic[] | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [pendingDelete, setPendingDelete] = useState<Topic | null>(null);
+  const [status, setStatus] = useState<string | null>(flash ?? null);
 
   useEffect(() => {
     let active = true;
-    fetchTopics()
-      .then((loaded) => {
-        if (active) setTopics(loaded);
+    api
+      .getTopics()
+      .then((course) => {
+        if (active) setTopics([...course.topics].sort((a, b) => a.topic_id - b.topic_id));
       })
-      .catch((error: unknown) => console.error('Error loading topics:', error))
-      .finally(() => {
-        if (active) setLoading(false);
+      .catch((error: unknown) => {
+        if (active)
+          setLoadError(error instanceof ApiError ? error.message : 'Could not load topics.');
       });
     return () => {
       active = false;
     };
   }, []);
 
-  const reloadTopics = async () => {
+  const confirmDelete = async () => {
+    const topic = pendingDelete;
+    setPendingDelete(null);
+    if (!topic) return;
     try {
-      setTopics(await fetchTopics());
+      await api.deleteTopic(topic.topic_id);
+      setTopics((current) => current?.filter((t) => t.topic_id !== topic.topic_id) ?? null);
+      setStatus(`Deleted "${topic.topic_name}".`);
     } catch (error) {
-      console.error('Error loading topics:', error);
+      setStatus(error instanceof ApiError ? `Delete failed: ${error.message}` : 'Delete failed.');
     }
   };
 
-  const handleEdit = (topicId: number) => {
-    navigate(`/admin/edit/${topicId}`);
-  };
-
-  const handleDelete = async (topicId: number) => {
-    if (window.confirm('Are you sure you want to delete this topic?')) {
-      try {
-        await ApiService.deleteTopic(topicId);
-        await reloadTopics();
-      } catch (error) {
-        console.error('Error deleting topic:', error);
-      }
-    }
-  };
-
-  const handleLogout = () => {
-    logout();
-    navigate('/');
-  };
-
-  if (loading) {
-    return (
-      <div className="admin-dashboard">
-        <div className="loading">Loading...</div>
-      </div>
-    );
-  }
+  const visible = topics?.filter((topic) => matches(topic, query)) ?? [];
 
   return (
-    <div className="admin-dashboard">
-      <header className="admin-header">
-        <div>
-          <h1>Content Management</h1>
-          <p className="admin-subtitle">Gaeilge le Gwen Admin Panel</p>
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <PageHeader
+          title="Topics"
+          titleLang="en"
+          description="Edits are saved to the course files. Deploy the site to publish them."
+        />
+        <div className="flex flex-wrap gap-3">
+          <ButtonLink to="/admin/ai" variant="secondary">
+            Draft with AI
+          </ButtonLink>
+          <ButtonLink to="/admin/topics/new">New topic</ButtonLink>
         </div>
-        <button onClick={handleLogout} className="logout-button">
-          Logout
-        </button>
-      </header>
+      </div>
 
-      <nav className="admin-nav">
-        <button
-          className={view === 'list' ? 'nav-btn active' : 'nav-btn'}
-          onClick={() => setView('list')}
-        >
-          📚 All Topics ({topics.length})
-        </button>
-        <button
-          className={view === 'ai-chat' ? 'nav-btn active' : 'nav-btn'}
-          onClick={() => setView('ai-chat')}
-        >
-          🤖 AI Assistant
-        </button>
-        <button className="nav-btn create" onClick={() => navigate('/admin/create')}>
-          ➕ Create New Topic
-        </button>
-      </nav>
+      <p
+        role="status"
+        className={status ? 'rounded-xl bg-primary-soft px-4 py-3 font-semibold' : 'sr-only'}
+      >
+        {status}
+      </p>
 
-      {view === 'list' && (
-        <div className="topics-manager">
-          <div className="topics-list">
-            {topics.map((topic) => (
-              <div key={topic.topic_id} className="topic-item">
-                <div className="topic-info">
-                  <span className="topic-id">#{topic.topic_id}</span>
-                  <div>
-                    <h3>{topic.topic_name}</h3>
-                    <p>{topic.topic_desc}</p>
-                  </div>
-                </div>
-                <div className="topic-stats">
-                  <span>{topic.core_phrases?.length || 0} phrases</span>
-                  <span>{topic.vocabulary?.length || 0} words</span>
-                </div>
-                <div className="topic-actions">
-                  <button onClick={() => handleEdit(topic.topic_id)} className="edit-btn">
-                    ✏️ Edit
-                  </button>
-                  <button
-                    onClick={() => navigate(`/topici/${topic.topic_id}`)}
-                    className="view-btn"
-                  >
-                    👁️ View
-                  </button>
-                  <button onClick={() => handleDelete(topic.topic_id)} className="delete-btn">
-                    🗑️ Delete
-                  </button>
-                </div>
-              </div>
-            ))}
+      {loadError && (
+        <p role="alert" className="rounded-xl bg-accent-soft px-4 py-3 font-semibold">
+          {loadError}
+        </p>
+      )}
+
+      {topics === null && !loadError && <p className="text-muted">Loading topics…</p>}
+
+      {topics && (
+        <>
+          <div className="max-w-md">
+            <TextField
+              label="Search topics"
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              hint={`${visible.length} of ${topics.length} topics`}
+            />
           </div>
-        </div>
+
+          <ul aria-label="Topics" className="flex flex-col gap-3">
+            {visible.map((topic) => (
+              <li key={topic.topic_id}>
+                <Card padding="sm" className="flex flex-wrap items-center gap-x-6 gap-y-3 p-4">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft font-bold text-primary-strong">
+                    {topic.topic_id}
+                  </span>
+                  <div className="min-w-0 flex-1 basis-60">
+                    <h2 lang="ga" className="text-lg font-semibold">
+                      {topic.topic_name}
+                    </h2>
+                    <p className="text-muted">{topic.topic_desc}</p>
+                  </div>
+                  <p className="text-sm text-muted">
+                    {topic.core_phrases.length} phrases · {topic.vocabulary.length} words
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <ButtonLink
+                      aria-label={`Edit ${topic.topic_name}`}
+                      to={`/admin/topics/${topic.topic_id}/edit`}
+                      variant="secondary"
+                      className="min-h-11"
+                    >
+                      Edit
+                    </ButtonLink>
+                    <Link
+                      aria-label={`View ${topic.topic_name}`}
+                      to={`/topici/${topic.topic_id}`}
+                      className="inline-flex min-h-11 items-center rounded-xl px-3 font-semibold text-primary hover:bg-primary-soft"
+                    >
+                      View
+                    </Link>
+                    <Button
+                      aria-label={`Delete ${topic.topic_name}`}
+                      variant="ghost"
+                      className="min-h-11"
+                      onClick={() => setPendingDelete(topic)}
+                    >
+                      Delete
+                    </Button>
+                  </div>
+                </Card>
+              </li>
+            ))}
+          </ul>
+          {visible.length === 0 && <p className="text-muted">No topics match "{query}".</p>}
+        </>
       )}
 
-      {view === 'ai-chat' && (
-        <div className="ai-chat-container">
-          <p className="chat-intro">Use AI to quickly generate or modify topic content</p>
-          <button onClick={() => navigate('/admin/ai-chat')} className="open-chat-btn">
-            Open AI Chat Assistant →
-          </button>
-        </div>
-      )}
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+        title="Delete this topic?"
+        description={
+          <>
+            <span lang="ga" className="font-semibold text-ink">
+              {pendingDelete?.topic_name}
+            </span>{' '}
+            will be removed from the course files. This can only be undone from version control.
+          </>
+        }
+        confirmLabel="Delete topic"
+        onConfirm={() => void confirmDelete()}
+      />
     </div>
   );
 }

@@ -97,6 +97,14 @@ Other frontend commands (run in `frontend/`):
 
 To point the frontend at an admin API other than `http://localhost:5001/api`, set `VITE_API_URL`.
 
+### Admin panel
+
+The admin (`/admin`) edits the course content through the local backend. It is built into the dev server (`npm start`) only; production builds leave it out entirely, so the live site has no admin pages or link. To include it in a build anyway, set `VITE_ENABLE_ADMIN=true` at build time.
+
+- Log in with `ADMIN_PASSWORD` from `backend/.env`. The backend returns a signed token that expires (12 hours by default); the browser keeps it for the tab session only.
+- Saving a topic writes `backend/generated_content/all_topics.json` and `frontend/src/data/all_topics.json`. Deploy the frontend to publish changes.
+- Backend tests: `pip install -r requirements-dev.txt`, then `python -m pytest` in `backend/`.
+
 ## Features
 
 - 📚 **Structured Topics**: Learn vocabulary and grammar by theme
