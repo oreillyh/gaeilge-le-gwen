@@ -1,8 +1,8 @@
 """Shared AI client used for drafting and refining course content.
 
 Two providers are supported, chosen with AI_PROVIDER in backend/.env:
-  - anthropic (default): Claude via the Anthropic API (needs ANTHROPIC_API_KEY)
-  - ergo: Amazon Ergo via Amazon Bedrock (uses your AWS credentials, e.g. AWS_PROFILE)
+  - ergo (default): Amazon Ergo via Amazon Bedrock (uses your AWS credentials, e.g. AWS_PROFILE)
+  - anthropic: Claude via the Anthropic API (needs ANTHROPIC_API_KEY)
 
 Used only by the admin API and the offline generation scripts - learners never
 interact with the model.
@@ -17,7 +17,7 @@ from pydantic import BaseModel, ValidationError
 # Load environment variables (AI_PROVIDER, ANTHROPIC_API_KEY, optional CLAUDE_MODEL / ERGO_* settings)
 load_dotenv()
 
-PROVIDER = os.getenv('AI_PROVIDER', 'anthropic').strip().lower()
+PROVIDER = os.getenv('AI_PROVIDER', 'ergo').strip().lower()
 if PROVIDER not in ('anthropic', 'ergo'):
     raise RuntimeError(f"AI_PROVIDER must be 'anthropic' or 'ergo', not '{PROVIDER}'")
 
