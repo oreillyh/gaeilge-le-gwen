@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { loadTopic } from '../../content/topics';
+import { findTopic } from '../../content/topics';
 import { resetProgressCache } from '../../progress/progressStore';
 import { renderApp } from '../../test/renderApp';
 
@@ -14,7 +14,7 @@ const flashcards = (noun: string) => screen.getByRole('region', { name: `${noun}
 
 describe('Topic page', () => {
   it('shows the topic with its first phrase on a flashcard and all phrases listed', async () => {
-    const topic = (await loadTopic(5))!;
+    const topic = findTopic(5)!;
     await renderApp('/topici/5');
     expect(screen.getByRole('heading', { level: 1, name: topic.topic_name })).toBeVisible();
     expect(within(flashcards('Phrase')).getByText(topic.core_phrases[0]!.irish)).toBeVisible();
@@ -23,7 +23,7 @@ describe('Topic page', () => {
   });
 
   it('reveals the English on a flashcard and moves to the next card', async () => {
-    const topic = (await loadTopic(5))!;
+    const topic = findTopic(5)!;
     await renderApp('/topici/5');
     const card = flashcards('Phrase');
     expect(within(card).queryByText(topic.core_phrases[0]!.english)).not.toBeInTheDocument();
@@ -43,7 +43,7 @@ describe('Topic page', () => {
   });
 
   it('gives each section its own address', async () => {
-    const topic = (await loadTopic(5))!;
+    const topic = findTopic(5)!;
     await renderApp('/topici/5/focloir');
     expect(screen.getByRole('tab', { name: 'Vocabulary' })).toHaveAttribute(
       'aria-selected',
@@ -64,15 +64,19 @@ describe('Topic page', () => {
     expect(screen.getByRole('tab', { name: 'Phrases' })).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('moves between sections with the arrow keys', async () => {
+  it('moves focus with the arrow keys and switches section with Enter', async () => {
     await renderApp('/topici/5');
     await userEvent.click(screen.getByRole('tab', { name: 'Phrases' }));
     await userEvent.keyboard('{ArrowRight}');
-    expect(screen.getByRole('tab', { name: 'Vocabulary' })).toHaveFocus();
+    const vocabulary = screen.getByRole('tab', { name: 'Vocabulary' });
+    expect(vocabulary).toHaveFocus();
+    expect(vocabulary).toHaveAttribute('aria-selected', 'false');
+    await userEvent.keyboard('{Enter}');
+    expect(vocabulary).toHaveAttribute('aria-selected', 'true');
   });
 
   it('marks Irish text as Irish for screen readers', async () => {
-    const topic = (await loadTopic(5))!;
+    const topic = findTopic(5)!;
     await renderApp('/topici/5');
     expect(screen.getByRole('heading', { level: 1, name: topic.topic_name })).toHaveAttribute(
       'lang',
@@ -85,7 +89,7 @@ describe('Topic page', () => {
   });
 
   it('links to the neighbouring topics by name', async () => {
-    const [previous, next] = [(await loadTopic(4))!, (await loadTopic(6))!];
+    const [previous, next] = [findTopic(4)!, findTopic(6)!];
     await renderApp('/topici/5');
     const nav = screen.getByRole('navigation', { name: 'Topics' });
     expect(within(nav).getByRole('link', { name: `← ${previous.topic_name}` })).toHaveAttribute(

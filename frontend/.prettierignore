@@ -3,3 +3,6 @@ coverage
 src/data
 package-lock.json
 amplify.jsonc
+dist-e2e
+test-results
+playwright-report

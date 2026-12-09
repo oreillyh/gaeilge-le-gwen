@@ -1,16 +1,15 @@
-import { courseSchema, type Course, type Topic } from './schema';
+import courseData from '../data/all_topics.json';
+import type { Course, Topic } from './schema';
 
-let coursePromise: Promise<Course> | undefined;
+/**
+ * The course content, bundled with the app. Assigning it to Course makes
+ * TypeScript check its shape at compile time; the full schema (lengths,
+ * required text) is checked by content/topics.test.ts, which runs in every
+ * build (npm run ci), so a malformed topic cannot be deployed. Zod therefore
+ * stays out of the learner site's JavaScript.
+ */
+export const course: Course = courseData;
 
-/** Loads the bundled course content once (as its own chunk) and checks it against the schema. */
-export function loadCourse(): Promise<Course> {
-  coursePromise ??= import('../data/all_topics.json').then((module) =>
-    courseSchema.parse(module.default),
-  );
-  return coursePromise;
-}
-
-export async function loadTopic(topicId: number): Promise<Topic | undefined> {
-  const course = await loadCourse();
+export function findTopic(topicId: number): Topic | undefined {
   return course.topics.find((topic) => topic.topic_id === topicId);
 }

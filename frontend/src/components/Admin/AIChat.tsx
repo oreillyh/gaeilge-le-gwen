@@ -4,6 +4,7 @@ import api, { ApiError, type ChatResponse, type TopicInput } from '../../service
 import { cn } from '../../lib/cn';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { DocumentTitle } from '../ui/DocumentTitle';
 import { TextAreaField } from '../ui/Field';
 import { PageHeader } from '../ui/PageHeader';
 
@@ -121,6 +122,7 @@ function AIChat() {
 
   return (
     <div className="flex flex-col gap-6">
+      <DocumentTitle title="Admin: AI assistant" />
       <PageHeader
         title="AI assistant"
         titleLang="en"

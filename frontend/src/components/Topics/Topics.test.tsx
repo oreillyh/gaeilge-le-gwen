@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { loadCourse } from '../../content/topics';
+import { course } from '../../content/topics';
 import { resetProgressCache } from '../../progress/progressStore';
 import { renderApp } from '../../test/renderApp';
 
@@ -13,7 +13,7 @@ beforeEach(() => {
 describe('Topics page', () => {
   it('lists a Start link for every topic in the course content', async () => {
     await renderApp('/topici');
-    const course = await loadCourse();
+
     expect(screen.getAllByRole('link', { name: /^Tosaigh/ })).toHaveLength(course.topics.length);
   });
 
@@ -46,7 +46,7 @@ describe('Topics page', () => {
       JSON.stringify({ learnedTopicIds: [1, 5] }),
     );
     await renderApp('/topici');
-    const course = await loadCourse();
+
     const main = screen.getByRole('main');
     expect(within(main).getByText(`2 of ${course.topics.length} topics learned`)).toBeVisible();
     expect(within(main).getAllByText('Learned')).toHaveLength(2);

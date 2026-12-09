@@ -4,6 +4,7 @@ import { useProgress } from '../../progress/useProgress';
 import { ButtonLink } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { PageHeader } from '../ui/PageHeader';
+import { DocumentTitle } from '../ui/DocumentTitle';
 import { ProgressBar } from '../ui/ProgressBar';
 
 function Lessons() {
@@ -14,6 +15,7 @@ function Lessons() {
 
   return (
     <div className="flex flex-col gap-8">
+      <DocumentTitle title="Aiseanna" />
       <PageHeader
         title="Aiseanna"
         description="A learning path through the topics. A lesson is done when its topic is learned."

@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { useAdmin } from '../../contexts/AdminContext';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { DocumentTitle } from '../ui/DocumentTitle';
 
 function AdminLogin() {
   const [password, setPassword] = useState('');
@@ -28,6 +29,7 @@ function AdminLogin() {
   return (
     <main className="flex min-h-screen flex-1 items-center justify-center p-4">
       <Card padding="lg" className="w-full max-w-md">
+        <DocumentTitle title="Admin login" />
         <h1 className="font-display text-3xl font-bold">Admin login</h1>
         <p lang="ga" className="mt-1 text-muted">
           Gaeilge le Gwen

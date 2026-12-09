@@ -6,6 +6,7 @@ import { ButtonLink } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { LearnedBadge } from '../ui/LearnedBadge';
 import { PageHeader } from '../ui/PageHeader';
+import { DocumentTitle } from '../ui/DocumentTitle';
 import { ProgressBar } from '../ui/ProgressBar';
 
 interface TopicGroup {
@@ -39,6 +40,7 @@ function Topics() {
 
   return (
     <div className="flex flex-col gap-10">
+      <DocumentTitle title="Topicí" />
       <PageHeader title="Topicí" description="Browse topics and practise by theme">
         <div className="mt-3 flex max-w-sm flex-col gap-2">
           <p className="text-sm text-muted">
