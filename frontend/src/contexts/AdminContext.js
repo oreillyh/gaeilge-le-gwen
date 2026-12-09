@@ -1,4 +1,5 @@
 import React, { createContext, useState, useContext } from 'react';
+import { API_BASE } from '../services/api';
 
 const AdminContext = createContext();
 
@@ -10,7 +11,7 @@ export const AdminProvider = ({ children }) => {
 
   const login = async (password) => {
     try {
-      const response = await fetch('http://localhost:5001/api/admin/login', {
+      const response = await fetch(`${API_BASE}/admin/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password })

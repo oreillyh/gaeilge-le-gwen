@@ -1,0 +1,15 @@
+{
+  // Static Create React App build. Learner content is bundled from src/data/all_topics.json.
+  "name": "gaeilge-le-gwen",
+  "deploy": {
+    "install": "npm ci",
+    "build": "npm run build",
+    "output_directory": "build"
+  },
+  // React Router deep links (/topics/5) fall back to the SPA shell
+  "spa_fallback": "/index.html",
+  "env": {
+    "preview": {},
+    "production": {}
+  }
+}
